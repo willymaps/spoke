@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <title>Hub and spoke</title>
 <meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no">
-<link href="https://api.mapbox.com/mapbox-gl-js/v2.9.0-beta.2/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v2.9.0-beta.2/mapbox-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
 <script src="https://d3js.org/d3.v4.min.js"></script>
 <style>
-body { margin: 0; padding: 0; }
+body { margin: 0; padding: 0; background: #fff; }
 #map { position: absolute; top: 0; bottom: 0; width: 100%; }
 </style>
 </head>
@@ -19,13 +19,93 @@ body { margin: 0; padding: 0; }
 
 let initLoad = true;
 
-mapboxgl.accessToken = 'pk.eyJ1Ijoid2lsbGlhbS1kYXZpcyIsImEiOiJja2tiYWtvbWcwMmtzMnBvajh3M2kxZGRuIn0.GeROaHKn2Gbvsg1e8buJEw';
-const map = new mapboxgl.Map({
+// Rough basemap built from Natural Earth (see scripts/build-basemap.mjs)
+const basemapStyle = {
+    version: 8,
+    projection: { type: 'globe' },
+    glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+    sources: {
+        // Whole-world polygon so the base (ocean) color is drawn on the globe itself
+        earth: {
+            type: 'geojson',
+            data: {
+                type: 'Feature',
+                properties: {},
+                geometry: {
+                    type: 'Polygon',
+                    coordinates: [[[-180, -90], [180, -90], [180, 90], [-180, 90], [-180, -90]]]
+                }
+            }
+        },
+        countries: { type: 'geojson', data: './data/countries.geojson' },
+        places: { type: 'geojson', data: './data/places.geojson' }
+    },
+    layers: [
+        {
+            id: 'background',
+            type: 'background',
+            paint: { 'background-color': '#fff' }
+        },
+        {
+            id: 'earth',
+            type: 'fill',
+            source: 'earth',
+            paint: { 'fill-color': '#cfe3ef' }
+        },
+        {
+            id: 'countries-fill',
+            type: 'fill',
+            source: 'countries',
+            paint: {
+                'fill-color': [
+                    'match', ['get', 'mapcolor'],
+                    1, '#f2efe4',
+                    2, '#ece8d9',
+                    3, '#efeadf',
+                    4, '#e8e4d6',
+                    5, '#f0ece0',
+                    6, '#e9e6da',
+                    '#eeeadd'
+                ]
+            }
+        },
+        {
+            id: 'countries-line',
+            type: 'line',
+            source: 'countries',
+            paint: {
+                'line-color': '#a9a394',
+                'line-width': ['interpolate', ['linear'], ['zoom'], 0, 0.3, 6, 1.2]
+            }
+        },
+        {
+            id: 'places-label',
+            type: 'symbol',
+            source: 'places',
+            layout: {
+                'text-field': ['get', 'name'],
+                'text-font': ['Open Sans Semibold'],
+                'text-size': ['interpolate', ['linear'], ['zoom'],
+                    2, ['case', ['get', 'capital'], 11, 9],
+                    6, ['case', ['get', 'capital'], 15, 13]
+                ],
+                'symbol-sort-key': ['get', 'scalerank'],
+                'text-padding': 4
+            },
+            paint: {
+                'text-color': '#4a4a4a',
+                'text-halo-color': 'rgba(255,255,255,0.85)',
+                'text-halo-width': 1.2
+            }
+        }
+    ]
+};
+
+const map = new maplibregl.Map({
     container: 'map',
-    style: 'mapbox://styles/mapbox/streets-v11',
+    style: basemapStyle,
     center: [0, 40],
     zoom: 3,
-    projection: 'globe',
     maxZoom: 6
 });
 
@@ -130,7 +210,7 @@ function addLayers(airports, nearest, route) {
                 4
             ]
         }
-    });
+    }, 'places-label');
 
     map.addLayer({
         'id': 'globe-points',
@@ -150,7 +230,7 @@ function addLayers(airports, nearest, route) {
             'circle-blur': 0,
             'circle-color': '#555'
         }
-    });
+    }, 'places-label');
 
     map.addLayer({
         'id': 'globe-newPoint',
@@ -170,7 +250,7 @@ function addLayers(airports, nearest, route) {
             'circle-blur': 0,
             'circle-color': 'red'
         }
-    });
+    }, 'places-label');
 }
 </script>
 </body>
