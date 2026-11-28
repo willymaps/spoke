@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <title>Hub and spoke</title>
-<meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
 <script src="https://d3js.org/d3.v4.min.js"></script>
 <style>
 body { margin: 0; padding: 0; background: #fff; }
-#map { position: absolute; top: 0; bottom: 0; width: 100%; }
+/* Fill the visible screen on mobile too: 100dvh follows the browser toolbars as they show and hide
+   (100vh is the fallback). MapLibre redraws itself when the container changes size. */
+#map { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100dvh; }
 </style>
 </head>
 <body>
